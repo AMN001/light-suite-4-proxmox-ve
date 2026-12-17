@@ -145,6 +145,33 @@ systemctl daemon-reload
 - Two-factor authentication for root is not supported.
 - A snapshot is **not a backup**. Keep regular backups (e.g. Proxmox Backup Server or vzdump).
 
+## Notifications: let the system tell you
+
+Light Suite is for the moment when you want to look or act yourself. For everything else, the host should notify you on its own. Proxmox VE already includes everything needed for that, so please set it up as well:
+
+| Tool | Reports | Where |
+|---|---|---|
+| **Proxmox VE notifications** | Backups, available updates and all mails to `root` | *Datacenter → Notifications* |
+| **ZED** (ZFS Event Daemon) | Degraded pools, faulty disks, scrub errors | `/etc/zfs/zed.d/zed.rc` |
+| **smartd** (smartmontools) | Failing SMART values of your drives | `/etc/smartd.conf` |
+
+1. **Proxmox VE notifications:** Under *Datacenter → Notifications*, check the default target or add your own (mail via SMTP, Gotify or webhook, e.g. ntfy or Discord) and use **Test**. Messages from ZED and smartd go to the local `root` user and are forwarded through the same system ([Proxmox VE docs](https://pve.proxmox.com/pve-docs/chapter-notifications.html)).
+2. **Check ZED and smartd:**
+
+```bash
+# 1. ZED: report ZFS errors to root
+grep -E '^ZED_EMAIL_ADDR|^ZED_NOTIFY_VERBOSE' /etc/zfs/zed.d/zed.rc
+#    expected: ZED_EMAIL_ADDR="root"  (otherwise set it, then:)
+systemctl restart zfs-zed
+
+# 2. smartd: report drive errors to root
+grep -v '^#' /etc/smartd.conf | grep DEVICESCAN
+#    expected: DEVICESCAN ... -m root ...
+systemctl enable --now smartd
+```
+
+Details: [ZFS e-mail notification](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html#_configure_e_mail_notification) in the Proxmox VE documentation.
+
 ## FAQ
 
 **Does it work in a cluster?** 
