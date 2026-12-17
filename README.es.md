@@ -145,6 +145,33 @@ systemctl daemon-reload
 - No se admite la autenticación de dos factores para root.
 - Un snapshot **no es una copia de seguridad**. Mantén copias periódicas (p. ej. Proxmox Backup Server o vzdump).
 
+## Notificaciones: que el sistema te avise
+
+Light Suite está pensada para el momento en que quieres mirar o actuar tú mismo. Para todo lo demás, el host debería avisarte por sí solo. Proxmox VE ya trae todo lo necesario; configúralo también:
+
+| Herramienta | Avisa de | Dónde |
+|---|---|---|
+| **Notificaciones de Proxmox VE** | Copias de seguridad, actualizaciones disponibles y todo el correo para `root` | *Centro de datos → Notificaciones* |
+| **ZED** (ZFS Event Daemon) | Pools degradados, discos defectuosos, errores de scrub | `/etc/zfs/zed.d/zed.rc` |
+| **smartd** (smartmontools) | Valores SMART que empeoran | `/etc/smartd.conf` |
+
+1. **Notificaciones de Proxmox VE:** En *Centro de datos → Notificaciones*, revisa el destino predeterminado o crea uno propio (correo por SMTP, Gotify o webhook, p. ej. ntfy o Discord) y pruébalo con **Test**. Los mensajes de ZED y smartd van al usuario local `root` y se reenvían por el mismo sistema ([documentación de Proxmox VE](https://pve.proxmox.com/pve-docs/chapter-notifications.html)).
+2. **Comprobar ZED y smartd:**
+
+```bash
+# 1. ZED: avisar a root de errores de ZFS
+grep -E '^ZED_EMAIL_ADDR|^ZED_NOTIFY_VERBOSE' /etc/zfs/zed.d/zed.rc
+#    esperado: ZED_EMAIL_ADDR="root"  (si no, añadirlo y luego:)
+systemctl restart zfs-zed
+
+# 2. smartd: avisar a root de errores de disco
+grep -v '^#' /etc/smartd.conf | grep DEVICESCAN
+#    esperado: DEVICESCAN ... -m root ...
+systemctl enable --now smartd
+```
+
+Más detalles: [notificación por correo de ZFS](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html#_configure_e_mail_notification) en la documentación de Proxmox VE.
+
 ## Preguntas frecuentes
 
 **¿Funciona en un clúster?** 
