@@ -146,6 +146,34 @@ systemctl daemon-reload
 - Zwei-Faktor-Anmeldung für root wird nicht unterstützt.
 - Ein Snapshot ist **kein Backup**. Regelmäßige Backups (z. B. Proxmox Backup Server oder vzdump) bleiben Pflicht.
 
+## Benachrichtigungen: das System melden lassen
+
+Die Light Suite ist für den Moment gedacht, in dem du selbst nachsehen oder handeln willst. Für alles andere sollte sich der Host von selbst melden. Proxmox VE bringt dafür schon alles mit, bitte richte es zusätzlich ein:
+
+| Werkzeug | Meldet | Wo |
+|---|---|---|
+| **Proxmox-VE-Benachrichtigungen** | Backups, verfügbare Updates und alle Mails an `root` | *Rechenzentrum → Benachrichtigungen* |
+| **ZED** (ZFS Event Daemon) | Degradierte Pools, defekte Platten, Scrub-Fehler | `/etc/zfs/zed.d/zed.rc` |
+| **smartd** (smartmontools) | Schlechter werdende SMART-Werte der Laufwerke | `/etc/smartd.conf` |
+
+1. **Proxmox-VE-Benachrichtigungen:** Unter *Rechenzentrum → Benachrichtigungen* das Standardziel prüfen oder ein eigenes anlegen (Mail per SMTP, Gotify oder Webhook, z. B. ntfy oder Discord) und mit **Test** ausprobieren. Meldungen von ZED und smartd gehen an den lokalen Benutzer `root` und werden über dasselbe System weitergeleitet ([Proxmox-VE-Doku](https://pve.proxmox.com/pve-docs/chapter-notifications.html)).
+2. **ZED und smartd prüfen:**
+
+```bash
+# 1. ZED: ZFS-Fehler an root melden
+grep -E '^ZED_EMAIL_ADDR|^ZED_NOTIFY_VERBOSE' /etc/zfs/zed.d/zed.rc
+#    erwartet: ZED_EMAIL_ADDR="root"  (sonst eintragen und:)
+systemctl restart zfs-zed
+
+# 2. smartd: Laufwerksfehler an root melden
+grep -v '^#' /etc/smartd.conf | grep DEVICESCAN
+#    erwartet: DEVICESCAN ... -m root ...
+systemctl enable --now smartd
+```
+
+Details: [ZFS-E-Mail-Benachrichtigung](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html#_configure_e_mail_notification) in der Proxmox-VE-Dokumentation.
+
+
 ## Häufige Fragen
 
 **Funktioniert es im Cluster?** 
