@@ -73,6 +73,14 @@ import threading
 import re
 from datetime import datetime
 #
+##
+_path_dirs = os.environ.get("PATH", "").split(os.pathsep)
+for _d in ("/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"):
+    if _d not in _path_dirs:
+        _path_dirs.append(_d)
+os.environ["PATH"] = os.pathsep.join(d for d in _path_dirs if d)
+##
+#
 PORT = 8888
 SESSION_TTL = 3600 * 2
 SESSIONS = {}
