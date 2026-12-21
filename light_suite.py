@@ -43,7 +43,7 @@
 # System immer ein Backup anlegen – ein Snapshot ersetzt kein Backup.
 #
 #
-# AMN - LIGHT-SUITE-4-PROXMOX-VE v1.0.1   20261217
+# AMN - LIGHT-SUITE-4-PROXMOX-VE v1.0.2   20261221
 #
 #
 # TRADEMARK: Independent community project – not affiliated with, endorsed or
